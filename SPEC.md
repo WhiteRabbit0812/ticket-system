@@ -371,6 +371,16 @@ CREATE TABLE ticket_attachments (
 
 **關鍵字搜尋**：用 `LIKE ?`，參數值要先把 `%`、`_`、`\` 跳脫，再前後加 `%`。不可以把使用者輸入直接拼進 SQL。
 
+（實作補充，階段 2）
+- `GET /admin/tickets`：`unassigned=true` 優先於 `status`；`unassigned_count` 是全部未刪除的未指派工單數，不受其他篩選影響。`items` 的欄位和 6.2 的清單相同。查詢參數不合法（例如 `status=done`、`page_size=101`）回 400。
+- `PATCH /admin/tickets/:id/assignee` 回傳 `{ "result": "assigned" | "reassigned", "ticket": <工單詳情> }`。第一次指派時忽略 `reason`。
+- `PUT /admin/tickets/:id`：body 必須包含 `title`、`description`、`priority`、`category_id`、`status` 五個欄位（PUT 是整筆取代）。body 帶 `assignee_id` 回 400 `USE_ASSIGN_API`（處理者只能用指派／改派 API 改，才會留下改派紀錄）。`status` 必須符合「`unassigned` ⇔ 沒有處理者」，否則回 400 `INVALID_STATUS_TRANSITION`。分類可選停用的分類（管理者修正用）。回傳更新後的工單詳情。
+- `DELETE /admin/tickets/:id` 成功回 **204**（沒有 body）；已刪除或不存在回 404。
+- `POST /admin/users` 回 201 和新帳號（不含 `password_hash`）。`username` 重複的判斷不分大小寫（資料表 collation `utf8mb4_0900_ai_ci`）。`PATCH /admin/users/:id` 只接受 `display_name`、`role`、`is_active`、`password`，其他欄位回 400。
+- 5.5 的補充規則（停用自己、改自己的角色、停用或降級最後一位啟用中的 admin）一律回 400 `LAST_ADMIN_REQUIRED`「至少需保留一位管理者」。
+- （新增規則）處理者還有未結工單（`assigned`、`in_progress`）時不能改成其他角色，回 400 `ASSIGNEE_HAS_OPEN_TICKETS`「這位處理者還有未結的工單，請先改派後再變更角色」。原因：否則工單的處理者會變成非處理者，違反 5.2 第 3 點。停用帳號不受此限制，停用後管理者可以把工單改派出去。
+- `POST /admin/categories` 回 201；`PATCH /admin/categories/:id` 只接受 `name`、`is_active`。分類名稱 1–50 字。
+
 ### 6.4 錯誤格式與狀態碼
 
 ```json

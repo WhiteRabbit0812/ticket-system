@@ -1,16 +1,19 @@
 import { Route, Routes } from 'react-router-dom';
 import { HomeRedirect, RequireAuth, RequireRole } from './auth/guards.jsx';
 import Layout from './components/Layout.jsx';
+import AdminCategoriesPage from './pages/admin/AdminCategoriesPage.jsx';
+import AdminEditTicketPage from './pages/admin/AdminEditTicketPage.jsx';
+import TicketDetailWithAdminActions from './pages/admin/AdminTicketDetailActions.jsx';
+import AdminTicketsPage from './pages/admin/AdminTicketsPage.jsx';
+import AdminUsersPage from './pages/admin/AdminUsersPage.jsx';
 import AssignedTicketsPage from './pages/AssignedTicketsPage.jsx';
 import EditTicketPage from './pages/EditTicketPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import NewTicketPage from './pages/NewTicketPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
-import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import ReportedTicketsPage from './pages/ReportedTicketsPage.jsx';
-import TicketDetailPage from './pages/TicketDetailPage.jsx';
 
-// Routes from SPEC 7. Pages marked PlaceholderPage are built in later stages.
+// Routes from SPEC 7. Role guards are convenience only; the API enforces every permission.
 export default function App() {
   return (
     <Routes>
@@ -30,13 +33,14 @@ export default function App() {
             <Route path="tickets/assigned" element={<AssignedTicketsPage />} />
           </Route>
 
-          <Route path="tickets/:id" element={<TicketDetailPage />} />
+          {/* Everyone; admins also get 指派／改派、編輯、刪除 buttons. */}
+          <Route path="tickets/:id" element={<TicketDetailWithAdminActions />} />
 
           <Route path="admin" element={<RequireRole roles={['admin']} />}>
-            <Route path="tickets" element={<PlaceholderPage title="工單管理" stage="階段 2" />} />
-            <Route path="tickets/:id/edit" element={<PlaceholderPage title="編輯工單（管理者）" stage="階段 2" />} />
-            <Route path="users" element={<PlaceholderPage title="帳號管理" stage="階段 2" />} />
-            <Route path="categories" element={<PlaceholderPage title="分類管理" stage="階段 2" />} />
+            <Route path="tickets" element={<AdminTicketsPage />} />
+            <Route path="tickets/:id/edit" element={<AdminEditTicketPage />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 

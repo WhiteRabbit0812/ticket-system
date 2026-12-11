@@ -28,6 +28,13 @@ export const idField = (message) =>
 export const optionalIdField = (message) =>
   z.preprocess((v) => (v === '' || v === null ? undefined : v), idField(message).optional());
 
+// PATCH /admin/tickets/:id/assignee body (SPEC 5.2). `reason` rules are checked in the service
+// because they only apply to reassignment.
+export const assignSchema = z.object({
+  assignee_id: idField('請選擇處理者'),
+  reason: z.string({ error: '改派原因格式不正確' }).optional().nullable(),
+});
+
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1, '頁碼不正確').default(1),
   page_size: z.coerce.number().int().min(1, '每頁筆數不正確').max(100, '每頁最多 100 筆').default(20),
