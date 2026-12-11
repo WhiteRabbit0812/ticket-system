@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import bcrypt from 'bcrypt';
 import mysql from 'mysql2/promise';
@@ -55,6 +55,14 @@ const hashCache = new Map();
 async function hashPassword(plain) {
   if (!hashCache.has(plain)) hashCache.set(plain, await bcrypt.hash(plain, config.bcryptCost));
   return hashCache.get(plain);
+}
+
+/** Delete stored attachment files: after a reset no ticket refers to them. Keeps .gitkeep. */
+async function clearUploads() {
+  await mkdir(config.uploadDir, { recursive: true });
+  for (const name of await readdir(config.uploadDir)) {
+    if (name !== '.gitkeep') await unlink(path.join(config.uploadDir, name)).catch(() => {});
+  }
 }
 
 /**
@@ -131,4 +139,5 @@ export async function resetDatabase() {
   } finally {
     await conn.end();
   }
+  await clearUploads();
 }
