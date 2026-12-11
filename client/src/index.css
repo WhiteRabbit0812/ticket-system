@@ -451,3 +451,124 @@ a.btn-primary {
 .comment-meta {
   margin-bottom: 0.25rem;
 }
+
+/* Stage 2: admin */
+.btn-small {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.875rem;
+}
+
+.btn-danger-outline {
+  color: var(--danger);
+  border-color: #ffcecb;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: #ffebe9;
+}
+
+.btn-link {
+  border: none;
+  background: none;
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.inline-field > span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.search-form {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.inline-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.grow {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.form-inline {
+  margin-bottom: 1rem;
+}
+
+.row-disabled td {
+  color: var(--muted);
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+  display: grid;
+  place-items: center;
+  z-index: 900;
+  padding: 1rem;
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius);
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  outline: none;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.modal-header h2 {
+  margin: 0;
+}
+
+.modal-close {
+  border: none;
+  background: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.modal-body {
+  padding: 0.5rem 1.25rem;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+}
