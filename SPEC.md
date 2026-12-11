@@ -95,7 +95,10 @@ ticket-system/
 | `npm run dev`（server / client） | 開發模式 |
 | `npm test`（server） | 用測試資料庫跑全部測試；每個測試檔開始前重建資料 |
 
-`.env.example` 至少包含：`PORT`、`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`DB_NAME_TEST`、`JWT_SECRET`、`CLIENT_ORIGIN`。
+`.env.example` 至少包含：`PORT`、`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`DB_NAME_TEST`、`JWT_SECRET`、`CLIENT_ORIGIN`、`DB_SSL`。
+
+（實作補充）`DB_SSL`：`DB_HOST` 是本機（`127.0.0.1`／`localhost`）時可設 `false`；連到其他主機的資料庫時必須設 `true`，以 TLS 連線，否則伺服器拒絕啟動。原因是 MySQL 8 的 `caching_sha2_password` 在非 TLS 連線上需要取得伺服器公鑰，只有在流量不離開本機時才安全。
+`JWT_SECRET` 在非測試環境必須是至少 32 字元的隨機字串，否則伺服器拒絕啟動。
 
 ---
 
