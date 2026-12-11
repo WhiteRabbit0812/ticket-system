@@ -1,0 +1,48 @@
+@startuml D2_activity
+' D2 活動圖：指派／改派處理者（對應 T2.1、T2.2、T2.3）
+skinparam defaultFontName "Noto Sans CJK TC"
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam ArrowColor #333333
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #333333
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FFFFFF
+skinparam RectangleBorderColor #333333
+skinparam StateBackgroundColor #FFFFFF
+skinparam StateBorderColor #333333
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #333333
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam SequenceLifeLineBorderColor #888888
+skinparam NoteBackgroundColor #FFFFF0
+skinparam NoteBorderColor #999999
+skinparam SwimlaneTitleFontStyle bold
+|管理者|
+start
+:在工單列表選擇一張工單;
+:從下拉選單選擇處理者;
+repeat
+  if (這張工單已經有處理者？) then ([是：改派])
+    :填寫改派原因;
+  else ([否：指派])
+  endif
+  :按下確認;
+  |系統|
+  :檢查輸入的資料;
+  backward:顯示「請填寫改派原因」;
+repeat while (改派且原因是空白？) is ([是]) not ([否])
+:更新工單的處理者;
+if (是改派？) then ([是])
+  :新增一筆改派紀錄（含原因）;
+else ([否])
+endif
+:顯示「指派成功」;
+|處理者|
+:在自己的工單清單看到這張工單;
+stop
+@enduml

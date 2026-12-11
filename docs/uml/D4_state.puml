@@ -1,0 +1,45 @@
+@startuml D4_state
+' D4 狀態圖：工單狀態（對應 T2.1、T4.1、T4.2）
+skinparam defaultFontName "Noto Sans CJK TC"
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam ArrowColor #333333
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #333333
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FFFFFF
+skinparam RectangleBorderColor #333333
+skinparam StateBackgroundColor #FFFFFF
+skinparam StateBorderColor #333333
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #333333
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam SequenceLifeLineBorderColor #888888
+skinparam NoteBackgroundColor #FFFFF0
+skinparam NoteBorderColor #999999
+skinparam SwimlaneTitleFontStyle bold
+hide empty description
+state "有效工單" as Active {
+  state "未指派" as U
+  state "已指派" as A
+  state "處理中" as P
+  state "已解決" as R
+  state "已關閉" as C
+  [*] --> U : 回報者建立工單\n（沒選處理者）
+  [*] --> A : 回報者建立工單\n（有選處理者）
+  U --> A : 管理者指派處理者
+  A --> A : 管理者改派\n[已填改派原因]
+  A --> P : 處理者開始處理
+  P --> P : 管理者改派\n[已填改派原因]
+  P --> R : 處理者完成修復
+  R --> C : 確認問題已解決
+}
+state "已刪除" as D
+D : 只標記為已刪除\n資料仍留在資料庫
+Active --> D : 管理者刪除\n[確認視窗按「確定」]
+D --> [*]
+@enduml

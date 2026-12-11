@@ -1,0 +1,51 @@
+@startuml D1_usecase
+' D1 使用案例圖：管理者功能（對應 T1.1、T1.3、T2.1、T2.3、T4.1、T4.2）
+skinparam defaultFontName "Noto Sans CJK TC"
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam ArrowColor #333333
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #333333
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FFFFFF
+skinparam RectangleBorderColor #333333
+skinparam StateBackgroundColor #FFFFFF
+skinparam StateBorderColor #333333
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #333333
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam SequenceLifeLineBorderColor #888888
+skinparam NoteBackgroundColor #FFFFF0
+skinparam NoteBorderColor #999999
+skinparam SwimlaneTitleFontStyle bold
+left to right direction
+actor "管理者" as Admin
+actor "處理者" as Assignee
+rectangle "輕型工單系統（管理者功能）" {
+  usecase "查看全部工單" as UC1
+  usecase "篩選未指派工單" as UC2
+  usecase "指派處理者" as UC3
+  usecase "改派處理者" as UC4
+  usecase "填寫改派原因" as UC5
+  usecase "刪除工單" as UC6
+  usecase "確認是否刪除" as UC7
+  usecase "檢查管理者權限" as UC8
+}
+Admin --> UC1
+Admin --> UC3
+Admin --> UC4
+Admin --> UC6
+UC2 .> UC1 : <<extend>>
+UC4 ..> UC5 : <<include>>
+UC6 ..> UC7 : <<include>>
+UC1 ..> UC8 : <<include>>
+UC3 ..> UC8 : <<include>>
+UC4 ..> UC8 : <<include>>
+UC6 ..> UC8 : <<include>>
+UC3 --> Assignee
+UC4 --> Assignee
+@enduml

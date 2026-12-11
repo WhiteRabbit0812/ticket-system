@@ -1,0 +1,47 @@
+@startuml D3_sequence
+' D3 循序圖：改派處理者（對應 T1.3、T2.1、T2.3）
+skinparam defaultFontName "Noto Sans CJK TC"
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontSize 13
+skinparam ArrowColor #333333
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam UsecaseBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #333333
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FFFFFF
+skinparam RectangleBorderColor #333333
+skinparam StateBackgroundColor #FFFFFF
+skinparam StateBorderColor #333333
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #333333
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam SequenceLifeLineBorderColor #888888
+skinparam NoteBackgroundColor #FFFFF0
+skinparam NoteBorderColor #999999
+skinparam SwimlaneTitleFontStyle bold
+autonumber
+actor "管理者" as Admin
+participant "前端頁面\n(React)" as FE
+participant "後端 API\n(Node.js)" as BE
+database "資料庫\n(MySQL)" as DB
+Admin -> FE : 選擇新處理者、填寫改派原因，按確認
+FE -> BE : PATCH /api/admin/tickets/{id}/assignee\n（新處理者、原因、登入 token）
+BE -> BE : 檢查登入者是不是管理者
+alt 不是管理者
+  BE --> FE : 403 權限不足
+  FE --> Admin : 顯示「權限不足」
+else 改派原因是空白
+  BE --> FE : 400 請填寫原因
+  FE --> Admin : 顯示「請填寫改派原因」
+else 資料正確
+  BE -> DB : 更新工單的處理者
+  DB --> BE : 更新成功
+  BE -> DB : 新增改派紀錄（原處理者、新處理者、原因、時間）
+  DB --> BE : 新增成功
+  BE --> FE : 200 改派成功
+  FE --> Admin : 顯示新的處理者和改派原因
+end
+@enduml

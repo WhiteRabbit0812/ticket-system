@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+# Uploaded files (SPEC 5.7) — keep the folder, ignore its contents
+server/uploads/*
+!server/uploads/.gitkeep
+
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
