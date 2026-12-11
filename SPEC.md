@@ -346,6 +346,14 @@ CREATE TABLE ticket_attachments (
 | POST | `/tickets/:id/comments` | 依第 3 節 | body `{content}` |
 | GET | `/tickets/:id/attachments/:attachmentId` | 依第 3 節 | 下載附件 |
 
+（實作補充，階段 1）
+- 清單回應格式：`{items, total, page, page_size}`；每個 item 含 `id`、`title`、`status`、`priority`、`category{id,name}`、`reporter{id,display_name}`、`assignee{id,display_name}|null`、`created_at`、`updated_at`，依 `updated_at` 新到舊排序。
+- 詳情另含 `description`、`attachments[]`、`comments[]`（含 `author{id,display_name,role}`）、`reassign_logs[]`（含 `from_assignee`、`to_assignee`、`operated_by`）。
+- 建單只能選啟用中的分類；編輯時保留原本（可能已停用）的分類也可以。
+- 錯誤代碼：已關閉的工單被回報者編輯 → 400 `TICKET_CLOSED`；已有處理者時回報者改處理者 → 400 `ASSIGNEE_LOCKED`；分類不存在或停用 → 400 `INVALID_CATEGORY`；附件類型錯誤（副檔名、MIME、檔案內容任一不符）→ 400 `INVALID_FILE_TYPE`；附件數量或大小超過限制 → 400 `INVALID_UPLOAD`。
+- 管理者呼叫 `PATCH /tickets/:id/status` 做 `resolved → closed` 以外的轉換 → 400 `INVALID_STATUS_TRANSITION`。
+- 附件下載一律以 `Content-Disposition: attachment` 回傳，並加 `X-Content-Type-Options: nosniff`。
+
 ### 6.3 管理者（全部要 `requireRole('admin')`，T1.3）
 
 | 方法 | 路徑 | 對應 | 說明 |

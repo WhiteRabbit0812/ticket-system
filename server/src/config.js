@@ -46,5 +46,6 @@ export const config = {
     database: isTest ? required('DB_NAME_TEST') : required('DB_NAME'),
     ...dbTransport(),
   },
-  uploadDir: path.resolve(import.meta.dirname, '..', 'uploads'),
+  // Tests write to their own folder so they never touch real uploads.
+  uploadDir: path.resolve(import.meta.dirname, '..', isTest ? 'tests/tmp-uploads' : 'uploads'),
 };
