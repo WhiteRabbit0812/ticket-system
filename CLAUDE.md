@@ -13,6 +13,7 @@
 - 規格沒寫到、會影響資料表／API／畫面行為的決定，先問再做。改了資料表或 API 要同步更新 `SPEC.md`。
 - 技術選型固定：React + Vite、Node.js + Express、MySQL 8（`mysql2`，參數化查詢，不用 ORM）、JWT、bcrypt、zod、Vitest + supertest。不要換框架或加入 ORM。
 - 介面文字用繁體中文；程式碼、資料表、API 用英文。
+- **和使用者對話一律用繁體中文**（回報、表格、選項、提問都是），不要寫成英文。
 
 ## 一定要遵守的規則（容易漏掉）
 - 權限在後端檢查，`/api/admin/*` 全部套 `requireRole('admin')`。

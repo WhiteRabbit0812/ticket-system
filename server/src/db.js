@@ -46,3 +46,11 @@ export async function withTransaction(fn) {
 export function notDeleted(alias) {
   return alias ? `${alias}.deleted_at IS NULL` : 'deleted_at IS NULL';
 }
+
+/**
+ * The opposite of notDeleted(): only soft-deleted rows. Used solely by the admin
+ * 「已刪除工單」 list and restore (SPEC 5.4 實作補充).
+ */
+export function isDeleted(alias) {
+  return alias ? `${alias}.deleted_at IS NOT NULL` : 'deleted_at IS NOT NULL';
+}

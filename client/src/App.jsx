@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { HomeRedirect, RequireAuth, RequireRole } from './auth/guards.jsx';
 import Layout from './components/Layout.jsx';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage.jsx';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
+import AdminDeletedTicketsPage from './pages/admin/AdminDeletedTicketsPage.jsx';
 import AdminEditTicketPage from './pages/admin/AdminEditTicketPage.jsx';
 import TicketDetailWithAdminActions from './pages/admin/AdminTicketDetailActions.jsx';
 import AdminTicketsPage from './pages/admin/AdminTicketsPage.jsx';
@@ -37,7 +39,9 @@ export default function App() {
           <Route path="tickets/:id" element={<TicketDetailWithAdminActions />} />
 
           <Route path="admin" element={<RequireRole roles={['admin']} />}>
+            <Route path="dashboard" element={<AdminDashboardPage />} />
             <Route path="tickets" element={<AdminTicketsPage />} />
+            <Route path="tickets/deleted" element={<AdminDeletedTicketsPage />} />
             <Route path="tickets/:id/edit" element={<AdminEditTicketPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="categories" element={<AdminCategoriesPage />} />

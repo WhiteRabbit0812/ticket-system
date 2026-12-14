@@ -94,6 +94,8 @@ ticket-system/
 | `npm run db:reset`（server） | 刪表、執行 `schema.sql`、跑 seed |
 | `npm run dev`（server / client） | 開發模式 |
 | `npm test`（server） | 用測試資料庫跑全部測試；每個測試檔開始前重建資料 |
+| `npm run test:report`（server） | 同上，另外產生 HTML 測試報告（`server/.vitest/`）和覆蓋率報告（`server/reports/coverage/`）（階段 5） |
+| `npm test`（e2e） | Playwright 端對端測試：建置前端、在 3200 埠啟動伺服器（測試資料庫），用瀏覽器走完整流程（階段 5） |
 
 `.env.example` 至少包含：`PORT`、`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME`、`DB_NAME_TEST`、`JWT_SECRET`、`CLIENT_ORIGIN`、`DB_SSL`。
 
@@ -369,6 +371,9 @@ CREATE TABLE ticket_attachments (
 | GET | `/admin/categories` | T6.1 | 全部分類（含停用的） |
 | POST | `/admin/categories` | T6.1 | 新增 |
 | PATCH | `/admin/categories/:id` | T6.1 | 改名（`is_active` 也可改） |
+| GET | `/admin/dashboard` | US7（階段 5） | 儀表板統計，見下方實作補充 |
+| GET | `/admin/tickets/deleted` | US8（階段 5） | 已刪除工單列表（`page`、`page_size`） |
+| POST | `/admin/tickets/:id/restore` | US8（階段 5） | 還原軟刪除的工單 |
 
 **關鍵字搜尋**：用 `LIKE ?`，參數值要先把 `%`、`_`、`\` 跳脫，再前後加 `%`。不可以把使用者輸入直接拼進 SQL。
 
@@ -381,6 +386,12 @@ CREATE TABLE ticket_attachments (
 - 5.5 的補充規則（停用自己、改自己的角色、停用或降級最後一位啟用中的 admin）一律回 400 `LAST_ADMIN_REQUIRED`「至少需保留一位管理者」。
 - （新增規則）處理者還有未結工單（`assigned`、`in_progress`）時不能改成其他角色，回 400 `ASSIGNEE_HAS_OPEN_TICKETS`「這位處理者還有未結的工單，請先改派後再變更角色」。原因：否則工單的處理者會變成非處理者，違反 5.2 第 3 點。停用帳號不受此限制，停用後管理者可以把工單改派出去。
 - `POST /admin/categories` 回 201；`PATCH /admin/categories/:id` 只接受 `name`、`is_active`。分類名稱 1–50 字。
+
+（實作補充，階段 5：選做項目）
+- `GET /admin/dashboard` 回傳 `{ total, open, by_status, open_by_priority, by_category, workload, recent_reassigns, deleted_count }`。只算未刪除的工單（`notDeleted()`）。`open` = 未指派＋已指派＋處理中。`by_status` 五種狀態都會出現（沒有就是 0）；`open_by_priority` 只算未結工單；`by_category` 每個分類（含停用）的 `total`、`open`；`workload` 每位處理者（含停用）的 `assigned`、`in_progress`、`resolved`、`open`；`recent_reassigns` 最近 5 筆改派紀錄（工單已刪除的不列）；`deleted_count` 已刪除工單數。
+- `GET /admin/tickets/deleted` 回傳 `{items, total, page, page_size}`，依刪除時間新到舊；每筆有 `deleted_at` 和 `deleted_by`（刪除者顯示名稱）。這是唯一讀取已刪除資料的清單，條件由 `db.js` 的 `isDeleted()` 產生（和 `notDeleted()` 放在同一處）。
+- `POST /admin/tickets/:id/restore` 把 `deleted_at`、`deleted_by` 設回 NULL，狀態、處理者、留言、附件都不變；回 200 和工單詳情。工單不存在或沒有被刪除回 404。
+- 分類停用／啟用沿用 `PATCH /admin/categories/:id` 的 `is_active`，不新增 API；停用的分類不會出現在建單下拉選單，用它建單回 400，舊工單照常顯示分類名稱。
 
 ### 6.4 錯誤格式與狀態碼
 
@@ -406,7 +417,7 @@ CREATE TABLE ticket_attachments (
 | 路徑 | 角色 | 內容 |
 |---|---|---|
 | `/login` | 公開 | 帳號、密碼；顯示後端錯誤訊息 |
-| `/` | 全部 | 依角色導向：reporter → `/tickets/reported`，assignee → `/tickets/assigned`，admin → `/admin/tickets` |
+| `/` | 全部 | 依角色導向：reporter → `/tickets/reported`，assignee → `/tickets/assigned`，admin → `/admin/dashboard`（階段 5 起；原本是 `/admin/tickets`） |
 | `/tickets/new` | reporter | 建單表單：標題、描述、緊急程度、分類（從 API 讀）、處理者（可不選）、附件 |
 | `/tickets/reported` | reporter | 我建立的工單：編號、標題、狀態、處理者、更新時間 |
 | `/tickets/assigned` | assignee | 指派給我的工單；可依狀態篩選 |
@@ -416,12 +427,15 @@ CREATE TABLE ticket_attachments (
 | （對話框） | admin | 指派／改派（T2.2）：處理者下拉選單（顯示「小明（3）」這種未結工單數）；已有處理者時多出必填的「改派原因」欄位 |
 | `/admin/tickets/:id/edit` | admin | 全域編輯（T3.2），沿用建單表單元件並帶入原值，多一個狀態欄位 |
 | `/admin/users` | admin | 帳號列表、新增帳號表單、角色下拉選單、停用／啟用按鈕（T5.2） |
-| `/admin/categories` | admin | 分類列表、新增、改名（T6.2） |
+| `/admin/categories` | admin | 分類列表、新增、改名（T6.2）；停用／啟用按鈕（階段 5） |
+| `/admin/dashboard` | admin | 儀表板（階段 5，US7）：各狀態件數卡片（點了進到篩選好的工單管理）、處理者負載、未結工單優先度、分類統計、最近改派 |
+| `/admin/tickets/deleted` | admin | 已刪除工單（階段 5，US8）：列表、刪除者、刪除時間、「還原」按鈕（跳確認視窗） |
 
 - 導覽列依角色顯示選單，非 admin 看不到「管理」選單。
 - 路由守衛：非 admin 進 `/admin/*` 時顯示「權限不足」並導回首頁（AC1.2）。
 - API 包裝層：收到 401 就清 token、導回 `/login` 並顯示原因；收到 403 就顯示「權限不足」。
 - 刪除按鈕要跳確認視窗（T4.2）。可以用自製 modal，不要用瀏覽器原生 `confirm()`，方便測試。
+- （階段 5）介面改為深色主題，顏色集中在 `client/src/index.css` 的 CSS 變數；狀態顏色在徽章、儀表板卡片、長條圖之間一致。
 
 ---
 
@@ -502,6 +516,15 @@ CREATE TABLE ticket_attachments (
 - `README.md`：安裝、啟動、種子帳號、跑測試的方法
 - 用種子資料實際走一遍第 11 節的每條驗收條件
 
+### 階段 5：選做項目、自動化測試補強、深色介面
+依課程講義（Ch3 敏捷、Ch8 測試、自動化測試講義）補強，範圍維持「講得清楚」：
+- 選做功能：管理者儀表板（US7）、已刪除工單檢視與還原（US8）、分類停用／啟用畫面（AC6.4）
+- 測試金字塔：單元測試（`unit.test.js`，參數化）、整合測試（既有 API 測試＋ D4 狀態機參數化表格）、端對端測試（`e2e/`，Playwright）
+- 測試報告與覆蓋率：`npm run test:report`
+- 持續整合：`.github/workflows/ci.yml`，每次 push／PR 自動跑全部測試
+- 介面：深色主題
+- 文件：`docs/course-mapping.md`（課程章節對照）、`docs/demo-script.md`（Demo 腳本）
+
 ---
 
 ## 11. 驗收條件與測試對應
@@ -522,6 +545,16 @@ AC 編號沿用作業一。「API」表示用 Vitest + supertest 寫自動化測
 | AC5.2 | T5.3 | 把 `test01` 停用 | 登入回 401「帳號已停用」；停用前取得的 token 在下一次請求回 401 | API |
 | AC6.1 | T6.1、T6.3 | admin 新增分類「網路問題」（種子資料沒有這個分類） | `GET /api/categories` 有這筆；以回報者開建單頁，下拉選單出現「網路問題」 | API ＋ 手動 |
 | AC6.2 | T6.2 | 接續 AC6.1：回報者建一張分類為「網路問題」的工單，admin 再把分類改名為「網路連線」 | 這張舊工單的詳情顯示「網路連線」 | API ＋ 手動 |
+| AC6.4 | 階段 5 | admin 停用「帳號問題」 | 建單下拉看不到、用它建單回 400；舊工單照常顯示；重新啟用後恢復 | API ＋ E2E |
+| AC7.1 | 階段 5 | 種子資料，admin 開儀表板 | 未結 7、全部 10；各狀態 3／2／2／1／2；未結優先度 高 3、中 2、低 2 | API ＋ E2E |
+| AC7.2 | 階段 5 | 同上 | 小明、小華各 2 張未結；軟體問題 4 張中 3 張未結 | API |
+| AC7.3 | 階段 5 | 同上 | 最近改派顯示「小明 → 小華：小明本週請假」 | API |
+| AC7.4 | 階段 5 | 刪除一張工單 | 統計不含它；`deleted_count` +1 | API |
+| AC7.5 | 階段 5 | reporter／assignee 呼叫儀表板 API；未登入 | 403；401 | API |
+| AC8.1 | 階段 5 | admin 刪除「印表機一直卡紙」 | 出現在已刪除清單，刪除者「系統管理者」；一般清單看不到 | API ＋ E2E |
+| AC8.2 | 階段 5 | 還原它 | 狀態、處理者不變；處理者又看得到 | API ＋ E2E |
+| AC8.3 | 階段 5 | 還原沒被刪除或不存在的工單 | 404 | API |
+| AC8.4 | 階段 5 | reporter／assignee 呼叫已刪除清單或還原 | 403 | API |
 
 **依設計圖補充的測試**（D3 循序圖的三條分支，和 5.x 的補充規則）：
 
@@ -536,6 +569,9 @@ AC 編號沿用作業一。「API」表示用 Vitest + supertest 寫自動化測
 | X-4 | 唯一的 admin 停用自己 | 400「至少需保留一位管理者」 |
 | X-5 | `q` 參數傳入 `' OR 1=1 --` 和 `%` | 不會回傳全部資料，也不會出現 SQL 錯誤 |
 | X-6 | 新增重複的 username、重複的分類名稱 | 409 |
+| X-D4-1～3 | （階段 5）D4 狀態圖的參數化表格：處理者、管理者對每一組（原狀態, 新狀態）各試一次；回報者對每個狀態試一次 | 只有 D4 畫出的箭頭回 200，其餘 400（回報者 403），資料庫狀態不變 |
+| UNIT-1～5 | （階段 5）純函式單元測試（參數化）：`escapeLike`、`notDeleted`／`isDeleted`、`countsByKey`、`parseRouteId`（含例外） | 輸出符合表格 |
+| E2E-1～4 | （階段 5）Playwright：三種角色走完一張工單的生命週期；儀表板連結；刪除與還原；停用分類與權限 | 畫面顯示正確 |
 
 ---
 
@@ -557,11 +593,12 @@ UML 原始檔與圖片在 `docs/uml/`，實作必須和圖一致；如果實作�
 **不做**：Email 或推播通知、SLA 計時、一人多角色、多語系、雲端部署、檔案掃毒。（上線方式改為「本機＋Cloudflare Tunnel」，見第 15 節；仍不使用雲端主機。）
 
 **選做（必做項目全部完成後才考慮，做之前先問）**：
-- 管理者「已刪除工單」檢視與還原
-- 停用處理者時，把他手上的未結工單改回未指派
-- 分類停用／啟用的畫面（資料表已預留 `is_active`）
-- 工單修改紀錄（誰在什麼時候改了哪個欄位）
-- 前端 E2E 自動化測試（Playwright），取代部分手動驗收
+- ~~管理者「已刪除工單」檢視與還原~~（階段 5 完成，US8）
+- 停用處理者時，把他手上的未結工單改回未指派（不做：停用後由管理者改派，比自動改回未指派更能留下紀錄）
+- ~~分類停用／啟用的畫面（資料表已預留 `is_active`）~~（階段 5 完成，AC6.4）
+- 工單修改紀錄（誰在什麼時候改了哪個欄位）（不做：要新增資料表，Demo 時間內講不清楚）
+- ~~前端 E2E 自動化測試（Playwright），取代部分手動驗收~~（階段 5 完成，E2E-1～4）
+- （新增）~~管理者儀表板~~（階段 5 完成，US7）
 
 ---
 

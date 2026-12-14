@@ -13,7 +13,9 @@ const MENUS = {
 };
 
 const ADMIN_MENU = [
-  { to: '/admin/tickets', label: '工單管理' },
+  { to: '/admin/dashboard', label: '儀表板' },
+  { to: '/admin/tickets', label: '工單管理', end: true },
+  { to: '/admin/tickets/deleted', label: '已刪除工單' },
   { to: '/admin/users', label: '帳號管理' },
   { to: '/admin/categories', label: '分類管理' },
 ];
@@ -35,7 +37,7 @@ export default function Layout() {
             <div className="nav-group" role="group" aria-label="管理">
               <span className="nav-group-label">管理</span>
               {ADMIN_MENU.map((item) => (
-                <NavLink key={item.to} to={item.to}>
+                <NavLink key={item.to} to={item.to} end={item.end}>
                   {item.label}
                 </NavLink>
               ))}

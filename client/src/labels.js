@@ -24,5 +24,5 @@ export const PRIORITY_LABELS = {
 export const HOME_BY_ROLE = {
   reporter: '/tickets/reported',
   assignee: '/tickets/assigned',
-  admin: '/admin/tickets',
+  admin: '/admin/dashboard',
 };

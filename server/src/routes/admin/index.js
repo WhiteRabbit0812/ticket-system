@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/requireRole.js';
 import categoriesRouter from './categories.js';
+import dashboardRouter from './dashboard.js';
 import ticketsRouter from './tickets.js';
 import usersRouter from './users.js';
 
@@ -10,6 +11,7 @@ import usersRouter from './users.js';
 const router = Router();
 router.use(authenticate, requireRole('admin'));
 
+router.use('/dashboard', dashboardRouter);
 router.use('/tickets', ticketsRouter);
 router.use('/users', usersRouter);
 router.use('/categories', categoriesRouter);

@@ -13,7 +13,7 @@ $mysqladmin = Join-Path $base 'bin\mysqladmin.exe'
 if (-not (Test-Path $mysqld)) { Write-Error "MySQL not found at $base"; exit 1 }
 
 function Test-MySqlUp {
-  & $mysqladmin --host=127.0.0.1 --port=3306 -uticket_app -pticket_app_pw ping 2>$null | Out-Null
+  & $mysqladmin --host=127.0.0.1 --port=3306 -uticket_app -pticket_app_pw --connect-timeout=3 ping 2>$null | Out-Null
   return $LASTEXITCODE -eq 0
 }
 

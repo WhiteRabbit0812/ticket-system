@@ -10,5 +10,13 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 20000,
     hookTimeout: 60000,
+    // npm run test:report → HTML test report in .vitest/ (like pytest-html) + coverage in reports/coverage/
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.js', 'db/**/*.js'],
+      exclude: ['src/index.js', 'src/live.js', 'db/seed.js', 'db/seed-live.js'],
+      reporter: ['text-summary', 'html'],
+      reportsDirectory: './reports/coverage',
+    },
   },
 });

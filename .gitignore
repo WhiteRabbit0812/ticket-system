@@ -27,3 +27,7 @@ Thumbs.db
 
 # Attachments written by tests
 server/tests/tmp-uploads/
+server/.vitest/
+server/reports/
+e2e/test-results/
+e2e/playwright-report/

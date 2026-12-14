@@ -1,0 +1,70 @@
+# Continuous integration (課程 Ch3 XP「持續整合」、自動化測試講義 CI/CD).
+# Every push / pull request: unit + integration tests with coverage, client lint + build, E2E.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+            e2e/package-lock.json
+
+      - name: Start MySQL 8.4 (same docker-compose.yml as local development)
+        run: |
+          docker compose up -d mysql
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ticket-system-mysql)" = healthy ] && break
+            sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' ticket-system-mysql | grep -q healthy
+
+      - name: Server config (dev-only values from .env.example)
+        run: cp server/.env.example server/.env
+
+      - name: Install
+        run: |
+          npm ci --prefix server
+          npm ci --prefix client
+          npm ci --prefix e2e
+
+      - name: Unit + integration tests with coverage
+        run: npm --prefix server run test:report
+
+      - name: Client lint + build
+        run: |
+          npm --prefix client run lint
+          npm --prefix client run build
+
+      - name: E2E tests (Playwright, Chromium)
+        working-directory: e2e
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            server/.vitest/
+            server/reports/coverage/
+            e2e/playwright-report/
+          retention-days: 14
