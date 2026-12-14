@@ -9,7 +9,7 @@ function nameError(name) {
   return null;
 }
 
-/** 分類管理 (US6, T6.2): list, add, rename. */
+/** 分類管理 (US6, T6.2): list, add, rename, enable / disable. */
 export default function AdminCategoriesPage() {
   const { show } = useFlash();
   const categories = useApi((signal) => api.get('/admin/categories', { signal }), []);
@@ -91,6 +91,20 @@ function CategoryRow({ category, onChanged }) {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
+  async function toggleActive() {
+    setSaving(true);
+    try {
+      const next = !category.is_active;
+      await api.patch(`/admin/categories/${category.id}`, { is_active: next });
+      show(next ? `已啟用「${category.name}」` : `已停用「${category.name}」，建立工單時不會再出現`, 'success');
+      onChanged();
+    } catch (error2) {
+      show(error2.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function save(e) {
     e.preventDefault();
     const err = nameError(name);
@@ -151,12 +165,24 @@ function CategoryRow({ category, onChanged }) {
           category.name
         )}
       </td>
-      <td>{category.is_active ? '啟用中' : <span className="muted">已停用</span>}</td>
+      <td>
+        {category.is_active ? <span className="pill pill-on">啟用中</span> : <span className="pill pill-off">已停用</span>}
+      </td>
       <td className="actions">
         {!editing && (
-          <button type="button" className="btn btn-small" onClick={() => setEditing(true)}>
-            改名
-          </button>
+          <>
+            <button type="button" className="btn btn-small" onClick={() => setEditing(true)}>
+              改名
+            </button>
+            <button
+              type="button"
+              className={`btn btn-small ${category.is_active ? 'btn-danger-outline' : 'btn-primary'}`}
+              onClick={toggleActive}
+              disabled={saving}
+            >
+              {category.is_active ? '停用' : '啟用'}
+            </button>
+          </>
         )}
       </td>
     </tr>

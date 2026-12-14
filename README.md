@@ -5,6 +5,8 @@
 - 需求規格：[SPEC.md](SPEC.md)
 - UML 設計圖：[docs/uml](docs/uml)（D1 使用案例圖、D2 活動圖、D3 循序圖、D4 狀態圖）
 - 手動驗收步驟：[docs/manual-test.md](docs/manual-test.md)
+- 課程章節對照（Ch1～Ch8、自動化測試）：[docs/course-mapping.md](docs/course-mapping.md)
+- Demo 腳本：[docs/demo-script.md](docs/demo-script.md)
 
 ## 功能
 
@@ -12,24 +14,26 @@
 |---|---|
 | 回報者 | 建立工單（可附檔、可直接選處理者）、查看與編輯自己的工單、留言 |
 | 處理者 | 查看指派給自己的工單、更新狀態（開始處理 → 完成修復 → 關閉）、留言 |
-| 管理者 | 查看全部工單（篩選、搜尋、未指派快速篩選）、指派與改派（改派要填原因並留下紀錄）、編輯與刪除工單、帳號管理、分類管理 |
+| 管理者 | **儀表板**（各狀態件數、處理者負載、分類統計、最近改派）、查看全部工單（篩選、搜尋、未指派快速篩選）、指派與改派（改派要填原因並留下紀錄）、編輯與刪除工單、**已刪除工單還原**、帳號管理、分類管理（含停用／啟用） |
 
-工單狀態：未指派 → 已指派 → 處理中 → 已解決 → 已關閉。刪除是軟刪除（資料保留，但任何角色都看不到）。
+工單狀態：未指派 → 已指派 → 處理中 → 已解決 → 已關閉。刪除是軟刪除（資料保留，任何角色的清單都看不到，管理者可以在「已刪除工單」還原）。介面是深色主題。
 
 ## 技術
 
 - 前端：React 19 + Vite + React Router
 - 後端：Node.js + Express 5、MySQL 8（`mysql2`，參數化查詢，不用 ORM）、JWT、bcrypt、zod、multer
-- 測試：Vitest + supertest
+- 測試：Vitest + supertest（單元、整合）、Playwright（端對端）；GitHub Actions 持續整合
 
 ```
 client/          前端（React + Vite）
 server/          後端（Express）
   db/            schema.sql、種子資料、db:reset
   src/           routes、services、middleware
-  tests/         API 自動化測試
+  tests/         單元測試與 API 整合測試
   uploads/       附件存放處（不進 git）
-docs/            UML 圖、手動驗收步驟
+e2e/             端對端測試（Playwright）
+docs/            UML 圖、手動驗收步驟、課程對照、Demo 腳本
+.github/         CI（每次 push／PR 自動跑全部測試）
 scripts/         不用 Docker 時啟動本機 MySQL 的腳本
 ```
 
@@ -146,11 +150,34 @@ powershell -ExecutionPolicy Bypass -File scripts\live.ps1
 
 ## 測試
 
+測試分三層（測試金字塔），共 192 個：
+
+| 層級 | 數量 | 位置 | 指令 |
+|---|---|---|---|
+| 單元測試 | 19 | `server/tests/unit.test.js` | `cd server; npm test` |
+| 整合測試（API） | 169 | `server/tests/*.test.js` | 同上 |
+| 端對端測試 | 4 | `e2e/tests/*.spec.js` | `cd e2e; npm test` |
+
 ```powershell
 cd server
 npm test
 ```
 
+```powershell
+cd server
+npm run test:report
+```
+
+`test:report` 另外產生 HTML 測試報告（`npx vite preview --outDir .vitest` 開啟）和覆蓋率報告（`server/reports/coverage/index.html`）。
+
+```powershell
+cd e2e
+npm install
+npm test
+```
+
+- 端對端測試會先建置前端，再用測試資料庫在 3200 埠啟動伺服器，用瀏覽器走完整流程；Windows 用系統內建的 Edge。想看瀏覽器自己操作，改跑 `npm run test:headed`；結果報告用 `npm run report` 開啟。
+- 每次 push 或開 PR，GitHub Actions（`.github/workflows/ci.yml`）會自動跑以上全部測試。
 - 測試使用 `ticket_system_test` 資料庫，每個測試檔開始前會重建資料，不會動到開發資料。
 - 測試名稱以驗收條件編號開頭（例如 `AC2.2 …`、`X-D3-3 …`、`SEC-5 …`），對照 `SPEC.md` 第 11 節與第 9 節。
 - 需要手動操作的驗收項目在 [docs/manual-test.md](docs/manual-test.md)。

@@ -13,7 +13,8 @@
     "live": "node src/live.js",
     "live:init": "node db/seed-live.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:report": "vitest run --coverage --reporter=default --reporter=html"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -25,6 +26,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   }
