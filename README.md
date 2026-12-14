@@ -1,50 +1,134 @@
 # 輕型工單系統
 
-課程期末專案：回報者／處理者／管理者三種角色的問題回報系統。需求見 [SPEC.md](SPEC.md)，設計圖見 [docs/uml](docs/uml)。
+課程期末專案：讓同仁回報問題、處理者處理、管理者分派與管理的工單系統。
 
-> 完整的安裝、測試與 Demo 說明會在階段 3 補齊。
+- 需求規格：[SPEC.md](SPEC.md)
+- UML 設計圖：[docs/uml](docs/uml)（D1 使用案例圖、D2 活動圖、D3 循序圖、D4 狀態圖）
+- 手動驗收步驟：[docs/manual-test.md](docs/manual-test.md)
+
+## 功能
+
+| 角色 | 可以做的事 |
+|---|---|
+| 回報者 | 建立工單（可附檔、可直接選處理者）、查看與編輯自己的工單、留言 |
+| 處理者 | 查看指派給自己的工單、更新狀態（開始處理 → 完成修復 → 關閉）、留言 |
+| 管理者 | 查看全部工單（篩選、搜尋、未指派快速篩選）、指派與改派（改派要填原因並留下紀錄）、編輯與刪除工單、帳號管理、分類管理 |
+
+工單狀態：未指派 → 已指派 → 處理中 → 已解決 → 已關閉。刪除是軟刪除（資料保留，但任何角色都看不到）。
+
+## 技術
+
+- 前端：React 19 + Vite + React Router
+- 後端：Node.js + Express 5、MySQL 8（`mysql2`，參數化查詢，不用 ORM）、JWT、bcrypt、zod、multer
+- 測試：Vitest + supertest
+
+```
+client/          前端（React + Vite）
+server/          後端（Express）
+  db/            schema.sql、種子資料、db:reset
+  src/           routes、services、middleware
+  tests/         API 自動化測試
+  uploads/       附件存放處（不進 git）
+docs/            UML 圖、手動驗收步驟
+scripts/         不用 Docker 時啟動本機 MySQL 的腳本
+```
 
 ## 需要的軟體
 
-- Node.js 22 以上（開發使用 24 LTS）
-- MySQL 8：以下二選一
-  - Docker Desktop：`docker compose up -d`
-  - 本機 MySQL（不用 Docker）：`powershell -ExecutionPolicy Bypass -File scripts\mysql-local.ps1 start`
+- **Node.js 22 以上**（開發時用 24 LTS）
+- **MySQL 8**，以下二選一：
+  - **Docker Desktop**：專案附有 `docker-compose.yml`
+  - **本機安裝的 MySQL 8**：`scripts/mysql-local.ps1` 可以啟動放在使用者資料夾裡的 MySQL（設定說明在腳本開頭）
 
-## 快速開始
+## 安裝與啟動
+
+### 1. 啟動 MySQL
 
 ```powershell
-# 1. 啟動 MySQL（二選一）
 docker compose up -d
-# 或
+```
+
+Docker 第一次啟動時會自動建立 `ticket_system`（開發用）和 `ticket_system_test`（測試用）兩個資料庫，以及應用程式帳號 `ticket_app`。
+
+不用 Docker、改用本機安裝的 MySQL 8 時，第一次要用 root 帳號執行下面的 SQL，建立同樣的資料庫和帳號（密碼要和 `server/.env` 一致）：
+
+```sql
+CREATE DATABASE ticket_system DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE ticket_system_test DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'ticket_app'@'localhost' IDENTIFIED BY 'ticket_app_pw';
+GRANT ALL PRIVILEGES ON ticket_system.* TO 'ticket_app'@'localhost';
+GRANT ALL PRIVILEGES ON ticket_system_test.* TO 'ticket_app'@'localhost';
+```
+
+MySQL 的時區建議設成 `+08:00`（`my.ini` 加上 `default-time-zone = '+08:00'`），畫面上的時間才會是台灣時間。開發者電腦上的 MySQL 是用 `scripts/mysql-local.ps1` 啟動的：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\mysql-local.ps1 start
+```
 
-# 2. 後端
+### 2. 後端
+
+```powershell
 cd server
-copy .env.example .env   # 第一次：把 JWT_SECRET 改成隨機字串
+copy .env.example .env
 npm install
-npm run db:reset         # 建立資料表與種子資料
-npm run dev              # http://localhost:3000
+npm run db:reset
+npm run dev
+```
 
-# 3. 前端（另開一個終端機）
+- 第一次要編輯 `server/.env`，把 `JWT_SECRET` 改成至少 32 個字元的隨機字串（例如執行 `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` 產生）。沒改的話伺服器會拒絕啟動。
+- `npm run db:reset` 會清掉資料表並重建種子資料，Demo 前可以隨時執行。
+- 後端在 <http://localhost:3000>，API 都在 `/api` 底下。
+
+### 3. 前端（另開一個終端機）
+
+```powershell
 cd client
 npm install
-npm run dev              # http://localhost:5173
+npm run dev
 ```
+
+用瀏覽器開 <http://localhost:5173>。開發模式下前端會把 `/api` 轉給後端。
+
+### 環境變數（`server/.env`）
+
+| 變數 | 說明 |
+|---|---|
+| `PORT` | 後端埠號，預設 3000 |
+| `DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD` | MySQL 連線資訊 |
+| `DB_NAME`、`DB_NAME_TEST` | 開發用與測試用資料庫名稱 |
+| `DB_SSL` | 資料庫不在本機時必須設 `true`（用 TLS 連線） |
+| `JWT_SECRET` | 簽發登入 token 的密鑰，至少 32 個隨機字元，**不可外流** |
+| `CLIENT_ORIGIN` | 允許跨來源呼叫 API 的前端網址（CORS），預設 `http://localhost:5173` |
+
+## 種子帳號（只供開發與 Demo）
+
+| 帳號 | 顯示名稱 | 角色 | 密碼 |
+|---|---|---|---|
+| `admin` | 系統管理者 | 管理者 | `Admin1234` |
+| `ming` | 小明 | 處理者 | `Pass1234` |
+| `hua` | 小華 | 處理者 | `Pass1234` |
+| `mei` | 小美 | 回報者 | `Pass1234` |
+| `jie` | 小傑 | 回報者 | `Pass1234` |
+
+種子資料另有 3 個分類（硬體問題、軟體問題、帳號問題）和 10 張工單，其中 3 張未指派、1 張有改派紀錄、1 張有留言。
+
+> **正式環境必須更改所有種子帳號的密碼，並使用新的 `JWT_SECRET`。**
 
 ## 測試
 
 ```powershell
 cd server
-npm test   # 使用 ticket_system_test 資料庫，每個測試檔開始前重建資料
+npm test
 ```
 
-## 種子帳號（只供開發與 Demo）
+- 測試使用 `ticket_system_test` 資料庫，每個測試檔開始前會重建資料，不會動到開發資料。
+- 測試名稱以驗收條件編號開頭（例如 `AC2.2 …`、`X-D3-3 …`、`SEC-5 …`），對照 `SPEC.md` 第 11 節與第 9 節。
+- 需要手動操作的驗收項目在 [docs/manual-test.md](docs/manual-test.md)。
 
-| 帳號 | 角色 | 密碼 |
-|---|---|---|
-| `admin` | 管理者 | `Admin1234` |
-| `ming`、`hua` | 處理者 | `Pass1234` |
-| `mei`、`jie` | 回報者 | `Pass1234` |
+## 常見問題
 
-**正式環境必須更改所有密碼與 `JWT_SECRET`。**
+- **`npm run db:reset` 連不上資料庫**：先確認 MySQL 有啟動（`docker compose ps`，或 `scripts\mysql-local.ps1 status`），以及 `.env` 的帳號密碼和 `docker-compose.yml` 一致。
+- **PowerShell 說不能執行腳本**：用上面寫的 `powershell -ExecutionPolicy Bypass -File …` 執行，不需要更改系統的執行原則。
+- **登入後一直被登出**：token 有效 8 小時；帳號被停用也會立即登出。
+- **伺服器啟動時說 JWT_SECRET 太弱**：照「後端」一節產生新的隨機字串。

@@ -443,13 +443,13 @@ CREATE TABLE ticket_attachments (
 
 ## 9. 安全要求（檢查清單）
 
-- [ ] 所有 `/api/admin/*` 都經過 `requireRole('admin')`；工單相關 API 都檢查「是不是自己的工單」。
-- [ ] 所有 SQL 都是參數化查詢。
-- [ ] 密碼用 bcrypt（cost 12）儲存，API 回應不含 `password_hash`。
-- [ ] `JWT_SECRET` 從環境變數讀取，`.env` 不進 git。
-- [ ] CORS 只允許 `CLIENT_ORIGIN`。
-- [ ] 上傳檔案檢查大小、數量、類型；用隨機檔名存放；下載要做權限檢查。
-- [ ] 錯誤回應不洩漏 stack trace 或 SQL。
+- [x] 所有 `/api/admin/*` 都經過 `requireRole('admin')`；工單相關 API 都檢查「是不是自己的工單」。（測試：SEC-1、AC1.2、X-3）
+- [x] 所有 SQL 都是參數化查詢。（動態 SQL 片段只來自程式內的白名單欄位；測試：X-5）
+- [x] 密碼用 bcrypt（cost 12）儲存，API 回應不含 `password_hash`。（測試：SEC-2、SEC-3、AC5.1）
+- [x] `JWT_SECRET` 從環境變數讀取，`.env` 不進 git。（測試：SEC-4；`.gitignore` 排除 `.env`）
+- [x] CORS 只允許 `CLIENT_ORIGIN`。（測試：SEC-5）
+- [x] 上傳檔案檢查大小、數量、類型；用隨機檔名存放；下載要做權限檢查。（測試：SEC-6 與 tickets.test.js 的附件測試）
+- [x] 錯誤回應不洩漏 stack trace 或 SQL。（測試：SEC-7、X-D3-3）
 
 ---
 
