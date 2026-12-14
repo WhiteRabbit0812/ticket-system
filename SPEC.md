@@ -99,6 +99,7 @@ ticket-system/
 
 （實作補充）`DB_SSL`：`DB_HOST` 是本機（`127.0.0.1`／`localhost`）時可設 `false`；連到其他主機的資料庫時必須設 `true`，以 TLS 連線，否則伺服器拒絕啟動。原因是 MySQL 8 的 `caching_sha2_password` 在非 TLS 連線上需要取得伺服器公鑰，只有在流量不離開本機時才安全。
 `JWT_SECRET` 在非測試環境必須是至少 32 字元的隨機字串，否則伺服器拒絕啟動。
+（實作補充，上線）上線用的選用變數：`ENV_FILE`（改讀 `server/` 底下的其他設定檔，預設 `.env`）、`HOST`（只聽這個位址，上線設 `127.0.0.1`）、`SERVE_CLIENT`（`true` 時由 Express 一併提供 `client/dist` 的網頁）、`UPLOAD_DIR`（附件資料夾，相對於 `server/`，預設 `uploads`）。詳見第 15 節。
 
 ---
 
@@ -553,7 +554,7 @@ UML 原始檔與圖片在 `docs/uml/`，實作必須和圖一致；如果實作�
 
 ## 13. 不做的事／選做
 
-**不做**：Email 或推播通知、SLA 計時、一人多角色、多語系、雲端部署、檔案掃毒。
+**不做**：Email 或推播通知、SLA 計時、一人多角色、多語系、雲端部署、檔案掃毒。（上線方式改為「本機＋Cloudflare Tunnel」，見第 15 節；仍不使用雲端主機。）
 
 **選做（必做項目全部完成後才考慮，做之前先問）**：
 - 管理者「已刪除工單」檢視與還原
@@ -571,3 +572,17 @@ UML 原始檔與圖片在 `docs/uml/`，實作必須和圖一致；如果實作�
 - `docs/manual-test.md` 每一條都實際操作過並打勾
 - 第 9 節安全檢查清單全部打勾
 - `README.md` 寫好安裝與啟動步驟
+
+---
+
+## 15. 上線（本機＋Cloudflare Tunnel）
+
+（實作補充，2026-12-14 決定）網站在開發者這台電腦上執行，透過 Cloudflare 的 quick tunnel 取得公開的 `https://xxx.trycloudflare.com` 網址。不需要雲端主機或 Cloudflare 帳號；代價是這台電腦要開著、網址每次啟動都會不同。
+
+- **和開發環境分開**：上線版讀 `server/.env.live`（不進 git，範本是 `server/.env.live.example`），使用 `ticket_system_live` 資料庫、`server/uploads-live/` 附件資料夾、埠號 3100、另一組 `JWT_SECRET`。開發用的 `npm run db:reset` 不會動到上線資料。
+- **資料**：`npm run live:init`（server）建立第 8 節的示範資料，但五個帳號都改成隨機產生的 20 字元密碼，寫在 `server/live-credentials.txt`（不進 git），不顯示在畫面上。資料庫名稱不是 `_live` 結尾、或上線資料庫已經有使用者時拒絕執行（要重來須加 `--force`，會清空上線資料）。
+- **單一埠號**：`SERVE_CLIENT=true` 時，Express 在 `/api` 之外提供建置好的前端（`client/dist`）；`/api` 底下不存在的路徑仍回 404 JSON，其他 GET 路徑回 `index.html`（前端路由）。
+- **只接受本機連線**：`HOST=127.0.0.1`，網路上的其他電腦無法直接連到 3100，只能經過 tunnel（HTTPS）。
+- **安全標頭**（上線模式的所有回應）：`Content-Security-Policy`（只允許同源的 script／style／連線，`frame-ancestors 'none'`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`。
+- **啟動／停止**：`powershell -ExecutionPolicy Bypass -File scripts\live.ps1` 依序啟動 MySQL、建置前端、啟動伺服器、建立 tunnel，並顯示網址（也寫在 `.live/url.txt`）。視窗開著網站就在線上，按 Ctrl+C 或關閉視窗就下線。紀錄檔在 `.live/`。
+- **測試**：`tests/live.test.js`（LIVE-1～LIVE-5）。

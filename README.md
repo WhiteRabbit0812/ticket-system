@@ -101,6 +101,35 @@ npm run dev
 | `JWT_SECRET` | 簽發登入 token 的密鑰，至少 32 個隨機字元，**不可外流** |
 | `CLIENT_ORIGIN` | 允許跨來源呼叫 API 的前端網址（CORS），預設 `http://localhost:5173` |
 
+## 上線（本機＋Cloudflare Tunnel）
+
+網站跑在這台電腦上，透過 Cloudflare Tunnel 取得一個公開的 `https://xxx.trycloudflare.com` 網址，任何人用瀏覽器就能連。不需要雲端主機，也不需要 Cloudflare 帳號。上線版和開發版完全分開：資料庫是 `ticket_system_live`、附件放 `server/uploads-live/`、埠號 3100。
+
+**第一次設定**（只做一次）：
+
+1. 安裝 cloudflared（Cloudflare 官方程式）：`winget install --id Cloudflare.cloudflared -e`
+2. 建立上線資料庫（用 Docker 的話第一次啟動時已自動建立）：
+   ```sql
+   CREATE DATABASE ticket_system_live DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+   GRANT ALL PRIVILEGES ON ticket_system_live.* TO 'ticket_app'@'localhost';
+   ```
+3. 在 `server` 資料夾：把 `.env.live.example` 複製成 `.env.live`，把 `JWT_SECRET` 換成新的隨機字串（不要和 `.env` 相同）。
+4. 在 `server` 資料夾執行 `npm run live:init`：建立示範資料，五個帳號都會拿到新的隨機密碼，寫在 `server/live-credentials.txt`。**這個檔案不進 git，請只給需要的人。**
+
+**上線／下線**：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\live.ps1
+```
+
+腳本會啟動 MySQL、建置前端、啟動伺服器、建立 tunnel，最後顯示網址（也存在 `.live\url.txt`）。
+
+- 視窗開著網站就在線上；按 **Ctrl+C** 或關掉視窗就下線。
+- **網址每次啟動都會不同**，重新啟動後要把新網址再給大家。
+- 電腦睡眠或關機時網站連不到。Demo 期間請關閉自動睡眠。
+- 出問題時看 `.live\` 裡的紀錄檔（`server.err.log`、`tunnel.log`）。
+- 要把上線資料還原成示範資料：`npm run live:init -- --force`（會清空上線資料並產生新密碼）。
+
 ## 種子帳號（只供開發與 Demo）
 
 | 帳號 | 顯示名稱 | 角色 | 密碼 |
@@ -113,7 +142,7 @@ npm run dev
 
 種子資料另有 3 個分類（硬體問題、軟體問題、帳號問題）和 10 張工單，其中 3 張未指派、1 張有改派紀錄、1 張有留言。
 
-> **正式環境必須更改所有種子帳號的密碼，並使用新的 `JWT_SECRET`。**
+> **正式環境必須更改所有種子帳號的密碼，並使用新的 `JWT_SECRET`。** 上線版（`npm run live:init`）已經自動使用隨機密碼。
 
 ## 測試
 
