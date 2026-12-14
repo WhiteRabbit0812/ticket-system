@@ -10,6 +10,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "db:reset": "node db/seed.js --reset",
+    "live": "node src/live.js",
+    "live:init": "node db/seed-live.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -1,9 +1,12 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
+const serverDir = path.resolve(import.meta.dirname, '..');
+
 // Load server/.env with Node's built-in loader (no dotenv dependency).
+// ENV_FILE picks another file in server/, e.g. .env.live for the live site (SPEC 15).
 // Variables already set in the real environment win.
-const envFile = path.resolve(import.meta.dirname, '..', '.env');
+const envFile = path.resolve(serverDir, process.env.ENV_FILE ?? '.env');
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const isTest = process.env.NODE_ENV === 'test';
@@ -34,6 +37,11 @@ function dbTransport() {
 export const config = {
   isTest,
   port: Number(process.env.PORT ?? 3000),
+  // HOST=127.0.0.1 keeps the live server off the network; only the tunnel on this machine reaches it.
+  host: process.env.HOST || undefined,
+  // SERVE_CLIENT=true: Express also serves the built React app (client/dist) on the same port.
+  serveClient: process.env.SERVE_CLIENT === 'true',
+  clientDist: path.resolve(serverDir, '..', 'client', 'dist'),
   clientOrigin: required('CLIENT_ORIGIN'),
   jwtSecret,
   jwtExpiresIn: '8h',
@@ -46,6 +54,6 @@ export const config = {
     database: isTest ? required('DB_NAME_TEST') : required('DB_NAME'),
     ...dbTransport(),
   },
-  // Tests write to their own folder so they never touch real uploads.
-  uploadDir: path.resolve(import.meta.dirname, '..', isTest ? 'tests/tmp-uploads' : 'uploads'),
+  // Tests write to their own folder so they never touch real uploads; UPLOAD_DIR (relative to server/) overrides.
+  uploadDir: path.resolve(serverDir, isTest ? 'tests/tmp-uploads' : (process.env.UPLOAD_DIR ?? 'uploads')),
 };

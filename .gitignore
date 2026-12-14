@@ -5,10 +5,16 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.live.example
 
 # Uploaded files (SPEC 5.7) — keep the folder, ignore its contents
 server/uploads/*
 !server/uploads/.gitkeep
+
+# Live site (SPEC 15): its attachments, account passwords and run logs stay on this machine
+server/uploads-live/
+server/live-credentials.txt
+.live/
 
 *.log
 .DS_Store

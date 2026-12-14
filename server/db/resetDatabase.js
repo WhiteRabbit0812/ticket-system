@@ -65,12 +65,15 @@ async function clearUploads() {
   }
 }
 
+export const SEED_USERNAMES = USERS.map((u) => u.username);
+
 /**
  * Drop every table, run schema.sql, insert seed data (SPEC 2 `db:reset`, SPEC 8).
  * Uses its own connection with multipleStatements enabled only for running schema.sql;
  * all inserts are parameterized.
+ * `passwords` ({ username: password }) replaces the public seed passwords, for the live site (SPEC 15).
  */
-export async function resetDatabase() {
+export async function resetDatabase({ passwords = {} } = {}) {
   const conn = await mysql.createConnection({
     ...config.db,
     charset: 'utf8mb4',
@@ -90,7 +93,7 @@ export async function resetDatabase() {
     for (const u of USERS) {
       const [res] = await conn.execute(
         'INSERT INTO users (username, password_hash, display_name, role) VALUES (?, ?, ?, ?)',
-        [u.username, await hashPassword(u.password), u.display_name, u.role],
+        [u.username, await hashPassword(passwords[u.username] ?? u.password), u.display_name, u.role],
       );
       userIds[u.username] = res.insertId;
     }
