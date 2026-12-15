@@ -7,6 +7,7 @@
 - 手動驗收步驟：[docs/manual-test.md](docs/manual-test.md)
 - 課程章節對照（Ch1～Ch8、自動化測試）：[docs/course-mapping.md](docs/course-mapping.md)
 - Demo 腳本：[docs/demo-script.md](docs/demo-script.md)
+- 期末報告簡報：[docs/report/輕型工單系統_期末報告.pptx](docs/report/輕型工單系統_期末報告.pptx)（含講者備忘稿；畫面截圖在 `docs/report/screenshots/`）
 
 ## 功能
 
