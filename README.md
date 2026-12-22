@@ -2,12 +2,13 @@
 
 課程期末專案：讓同仁回報問題、處理者處理、管理者分派與管理的工單系統。
 
-- 需求規格：[SPEC.md](SPEC.md)
+- 系統需求規格文件（SRS）：[docs/srs/輕型工單系統_SRS.docx](docs/srs/輕型工單系統_SRS.docx)（含需求追溯矩陣）
+- 開發規格（資料表、API、商業規則）：[SPEC.md](SPEC.md)
 - UML 設計圖：[docs/uml](docs/uml)（D1 使用案例圖、D2 活動圖、D3 循序圖、D4 狀態圖）
 - 手動驗收步驟：[docs/manual-test.md](docs/manual-test.md)
 - 課程章節對照（Ch1～Ch8、自動化測試）：[docs/course-mapping.md](docs/course-mapping.md)
 - Demo 腳本：[docs/demo-script.md](docs/demo-script.md)
-- 期末報告簡報：[docs/report/輕型工單系統_期末報告.pptx](docs/report/輕型工單系統_期末報告.pptx)（含講者備忘稿；畫面截圖在 `docs/report/screenshots/`）
+- 期末報告簡報：[docs/report/輕型工單系統_期末報告.pptx](docs/report/輕型工單系統_期末報告.pptx)（系統介紹、需求、設計、測試案例、可追溯性；含講者備忘稿；畫面截圖在 `docs/report/screenshots/`）
 
 ## 功能
 
@@ -33,7 +34,7 @@ server/          後端（Express）
   tests/         單元測試與 API 整合測試
   uploads/       附件存放處（不進 git）
 e2e/             端對端測試（Playwright）
-docs/            UML 圖、手動驗收步驟、課程對照、Demo 腳本
+docs/            SRS、簡報、UML 圖、手動驗收步驟、課程對照、Demo 腳本
 .github/         CI（每次 push／PR 自動跑全部測試）
 scripts/         不用 Docker 時啟動本機 MySQL 的腳本
 ```
